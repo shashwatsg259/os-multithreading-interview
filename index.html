@@ -1,0 +1,1959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OS & Multithreading — SDE-2 Interview Masterclass</title>
+<style>
+  :root {
+    --bg: #0f0f1a;
+    --surface: #1a1a2e;
+    --surface2: #16213e;
+    --accent: #e94560;
+    --accent2: #0f3460;
+    --accent3: #533483;
+    --text: #eaeaea;
+    --text-dim: #a0a0b0;
+    --green: #00c853;
+    --yellow: #ffd600;
+    --blue: #448aff;
+    --orange: #ff6d00;
+    --cyan: #00e5ff;
+    --code-bg: #0d1117;
+    --slide-width: 100vw;
+    --slide-height: 100vh;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  /* Navigation */
+  .nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 1000;
+    background: rgba(15,15,26,0.95);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(233,69,96,0.3);
+    padding: 0;
+    display: flex;
+    align-items: center;
+  }
+  .nav-brand {
+    padding: 12px 20px;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--accent);
+    white-space: nowrap;
+    border-right: 1px solid rgba(255,255,255,0.1);
+  }
+  .nav-tabs {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex: 1;
+  }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+  .nav-tab {
+    padding: 12px 18px;
+    font-size: 13px;
+    color: var(--text-dim);
+    cursor: pointer;
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+  .nav-tab:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .nav-progress {
+    padding: 12px 20px;
+    font-size: 12px;
+    color: var(--text-dim);
+    white-space: nowrap;
+    border-left: 1px solid rgba(255,255,255,0.1);
+  }
+
+  /* Sidebar TOC */
+  .sidebar {
+    position: fixed;
+    left: -320px;
+    top: 45px;
+    bottom: 0;
+    width: 320px;
+    background: rgba(26,26,46,0.98);
+    backdrop-filter: blur(10px);
+    z-index: 999;
+    transition: left 0.3s ease;
+    overflow-y: auto;
+    border-right: 1px solid rgba(255,255,255,0.1);
+    padding: 20px;
+  }
+  .sidebar.open { left: 0; }
+  .sidebar h3 { color: var(--accent); margin-bottom: 15px; font-size: 14px; text-transform: uppercase; letter-spacing: 2px; }
+  .sidebar a {
+    display: block;
+    padding: 8px 12px;
+    color: var(--text-dim);
+    text-decoration: none;
+    font-size: 13px;
+    border-radius: 6px;
+    transition: all 0.2s;
+    margin-bottom: 2px;
+  }
+  .sidebar a:hover { background: rgba(233,69,96,0.15); color: var(--text); }
+  .sidebar a.section-head { color: var(--cyan); font-weight: 600; margin-top: 12px; }
+  .sidebar-toggle {
+    position: fixed;
+    left: 10px;
+    bottom: 20px;
+    z-index: 1001;
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: none;
+    color: white;
+    font-size: 20px;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(233,69,96,0.4);
+    transition: transform 0.2s;
+  }
+  .sidebar-toggle:hover { transform: scale(1.1); }
+
+  /* Sections */
+  section {
+    min-height: 100vh;
+    padding: 80px 40px 60px;
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  /* Title slide */
+  .title-slide {
+    text-align: center;
+    justify-content: center;
+    align-items: center;
+    background: radial-gradient(ellipse at center, rgba(83,52,131,0.3) 0%, transparent 70%);
+  }
+  .title-slide h1 {
+    font-size: clamp(36px, 5vw, 72px);
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--cyan));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 20px;
+    line-height: 1.2;
+  }
+  .title-slide .subtitle {
+    font-size: clamp(16px, 2vw, 24px);
+    color: var(--text-dim);
+    margin-bottom: 40px;
+  }
+  .title-slide .tags {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .tag {
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .tag-red { background: rgba(233,69,96,0.2); color: var(--accent); border: 1px solid rgba(233,69,96,0.3); }
+  .tag-blue { background: rgba(68,138,255,0.2); color: var(--blue); border: 1px solid rgba(68,138,255,0.3); }
+  .tag-green { background: rgba(0,200,83,0.2); color: var(--green); border: 1px solid rgba(0,200,83,0.3); }
+  .tag-yellow { background: rgba(255,214,0,0.2); color: var(--yellow); border: 1px solid rgba(255,214,0,0.3); }
+
+  /* Content styles */
+  h2 {
+    font-size: clamp(28px, 3vw, 42px);
+    margin-bottom: 8px;
+    color: var(--text);
+  }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 {
+    font-size: 22px;
+    margin: 30px 0 15px;
+    color: var(--cyan);
+  }
+  h4 {
+    font-size: 18px;
+    margin: 20px 0 10px;
+    color: var(--yellow);
+  }
+  .section-subtitle {
+    font-size: 16px;
+    color: var(--text-dim);
+    margin-bottom: 30px;
+  }
+
+  p { line-height: 1.8; margin-bottom: 16px; color: var(--text); font-size: 15px; }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: rgba(233,69,96,0.3); }
+  .card-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Grid */
+  .grid { display: grid; gap: 20px; }
+  .grid-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .grid-4 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 14px;
+  }
+  th {
+    background: rgba(233,69,96,0.15);
+    color: var(--accent);
+    padding: 12px 16px;
+    text-align: left;
+    font-weight: 600;
+    border-bottom: 2px solid rgba(233,69,96,0.3);
+  }
+  td {
+    padding: 10px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    color: var(--text);
+  }
+  tr:hover td { background: rgba(255,255,255,0.03); }
+
+  /* Code */
+  pre {
+    background: var(--code-bg);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 20px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  code {
+    font-family: 'Fira Code', 'Cascadia Code', 'JetBrains Mono', monospace;
+    color: var(--cyan);
+  }
+  pre code { color: #c9d1d9; }
+  .kw { color: #ff7b72; }
+  .fn { color: #d2a8ff; }
+  .str { color: #a5d6ff; }
+  .cm { color: #8b949e; }
+  .num { color: #79c0ff; }
+
+  /* Diagrams */
+  .diagram {
+    background: var(--code-bg);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 24px;
+    margin: 16px 0;
+    font-family: monospace;
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: pre;
+    overflow-x: auto;
+    color: var(--cyan);
+  }
+
+  /* Interview Q&A */
+  .qa {
+    background: linear-gradient(135deg, rgba(83,52,131,0.2), rgba(15,52,96,0.2));
+    border: 1px solid rgba(83,52,131,0.3);
+    border-radius: 12px;
+    padding: 24px;
+    margin: 20px 0;
+  }
+  .qa-q {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--yellow);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+  }
+  .qa-q::before { content: "Q"; background: var(--accent); color: white; padding: 2px 8px; border-radius: 4px; font-size: 12px; flex-shrink: 0; margin-top: 2px; }
+  .qa-a {
+    color: var(--text);
+    line-height: 1.8;
+    font-size: 14px;
+    display: none;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255,255,255,0.1);
+  }
+  .qa-a.show { display: block; }
+  .qa-difficulty {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    margin-left: 8px;
+  }
+  .diff-easy { background: rgba(0,200,83,0.2); color: var(--green); }
+  .diff-medium { background: rgba(255,214,0,0.2); color: var(--yellow); }
+  .diff-hard { background: rgba(233,69,96,0.2); color: var(--accent); }
+
+  /* Callout boxes */
+  .callout {
+    border-left: 4px solid;
+    padding: 16px 20px;
+    margin: 16px 0;
+    border-radius: 0 8px 8px 0;
+    font-size: 14px;
+  }
+  .callout-key { border-color: var(--accent); background: rgba(233,69,96,0.08); }
+  .callout-tip { border-color: var(--green); background: rgba(0,200,83,0.08); }
+  .callout-warn { border-color: var(--yellow); background: rgba(255,214,0,0.08); }
+  .callout-info { border-color: var(--blue); background: rgba(68,138,255,0.08); }
+  .callout-title { font-weight: 700; margin-bottom: 6px; }
+
+  /* Formula */
+  .formula {
+    background: rgba(68,138,255,0.1);
+    border: 1px solid rgba(68,138,255,0.3);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 12px 0;
+    font-family: monospace;
+    font-size: 15px;
+    color: var(--blue);
+    text-align: center;
+  }
+
+  /* Comparison */
+  .vs {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 20px;
+    align-items: start;
+    margin: 20px 0;
+  }
+  .vs-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--accent);
+    padding-top: 40px;
+  }
+  .vs-card {
+    background: var(--surface);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .vs-card h4 { margin-top: 0; }
+
+  /* Accordion */
+  .accordion { margin: 8px 0; }
+  .accordion-header {
+    background: var(--surface);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    padding: 14px 20px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: all 0.2s;
+  }
+  .accordion-header:hover { border-color: rgba(233,69,96,0.3); }
+  .accordion-header::after { content: "+"; font-size: 20px; color: var(--accent); transition: transform 0.2s; }
+  .accordion-header.open::after { transform: rotate(45deg); }
+  .accordion-body {
+    display: none;
+    padding: 20px;
+    background: rgba(26,26,46,0.5);
+    border: 1px solid rgba(255,255,255,0.05);
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+  }
+  .accordion-body.open { display: block; }
+
+  /* Progress dots */
+  .progress-dots {
+    position: fixed;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 998;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .progress-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .progress-dot:hover { background: rgba(233,69,96,0.5); transform: scale(1.3); }
+  .progress-dot.active { background: var(--accent); transform: scale(1.3); }
+
+  /* Topic pills */
+  .pills { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+  .pill {
+    padding: 4px 12px;
+    border-radius: 14px;
+    font-size: 12px;
+    font-weight: 600;
+    background: rgba(255,255,255,0.08);
+    color: var(--text-dim);
+  }
+
+  /* Highlight */
+  .hl { color: var(--accent); font-weight: 600; }
+  .hl-cyan { color: var(--cyan); font-weight: 600; }
+  .hl-green { color: var(--green); font-weight: 600; }
+  .hl-yellow { color: var(--yellow); font-weight: 600; }
+  .hl-blue { color: var(--blue); font-weight: 600; }
+
+  /* Separator */
+  .sep {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(233,69,96,0.3), transparent);
+    margin: 40px 0;
+  }
+
+  /* Lists */
+  ul, ol { padding-left: 24px; margin: 12px 0; }
+  li { margin-bottom: 8px; line-height: 1.7; font-size: 15px; }
+  li::marker { color: var(--accent); }
+
+  /* Show/hide all answers button */
+  .btn {
+    padding: 10px 24px;
+    border-radius: 8px;
+    border: 1px solid var(--accent);
+    background: rgba(233,69,96,0.1);
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn:hover { background: rgba(233,69,96,0.2); }
+  .btn-solid { background: var(--accent); color: white; }
+  .btn-solid:hover { background: #d63050; }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding: 40px;
+    color: var(--text-dim);
+    font-size: 13px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    section { padding: 70px 20px 40px; }
+    .vs { grid-template-columns: 1fr; }
+    .vs-divider { padding-top: 0; }
+    .nav-brand { display: none; }
+    .progress-dots { display: none; }
+  }
+
+  /* Animations */
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  .fade-in { animation: fadeIn 0.6s ease forwards; }
+
+  /* Print */
+  @media print {
+    .nav, .sidebar, .sidebar-toggle, .progress-dots { display: none; }
+    section { page-break-after: always; min-height: auto; padding: 20px; }
+    body { background: white; color: black; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="nav">
+  <div class="nav-brand">OS & Threads</div>
+  <div class="nav-tabs" id="navTabs">
+    <a class="nav-tab active" href="#title">Home</a>
+    <a class="nav-tab" href="#s1">Processes</a>
+    <a class="nav-tab" href="#s2">Scheduling</a>
+    <a class="nav-tab" href="#s3">Memory</a>
+    <a class="nav-tab" href="#s4">Threads</a>
+    <a class="nav-tab" href="#s5">Sync Primitives</a>
+    <a class="nav-tab" href="#s6">Deadlocks</a>
+    <a class="nav-tab" href="#s7">Classic Problems</a>
+    <a class="nav-tab" href="#s8">Advanced</a>
+    <a class="nav-tab" href="#s9">Linux Internals</a>
+    <a class="nav-tab" href="#s10">Lang Concurrency</a>
+    <a class="nav-tab" href="#s11">Interview Bank</a>
+    <a class="nav-tab" href="#s12">Cheat Sheet</a>
+  </div>
+  <div class="nav-progress" id="navProgress">0%</div>
+</nav>
+
+<!-- Sidebar TOC -->
+<div class="sidebar" id="sidebar">
+  <h3>Table of Contents</h3>
+  <a href="#title">Home</a>
+  <a href="#s1" class="section-head">1. Process Management</a>
+  <a href="#s1-states">&nbsp;&nbsp;Process States</a>
+  <a href="#s1-pcb">&nbsp;&nbsp;PCB & Context Switch</a>
+  <a href="#s1-fork">&nbsp;&nbsp;Fork, Exec, Clone</a>
+  <a href="#s1-ipc">&nbsp;&nbsp;IPC Mechanisms</a>
+  <a href="#s2" class="section-head">2. CPU Scheduling</a>
+  <a href="#s2-algos">&nbsp;&nbsp;Algorithms</a>
+  <a href="#s2-cfs">&nbsp;&nbsp;Linux CFS</a>
+  <a href="#s3" class="section-head">3. Memory Management</a>
+  <a href="#s3-paging">&nbsp;&nbsp;Paging & TLB</a>
+  <a href="#s3-virtual">&nbsp;&nbsp;Virtual Memory</a>
+  <a href="#s3-thrashing">&nbsp;&nbsp;Thrashing</a>
+  <a href="#s4" class="section-head">4. Threading Fundamentals</a>
+  <a href="#s4-models">&nbsp;&nbsp;Threading Models</a>
+  <a href="#s4-pools">&nbsp;&nbsp;Thread Pools</a>
+  <a href="#s5" class="section-head">5. Synchronization</a>
+  <a href="#s5-mutex">&nbsp;&nbsp;Mutex & Semaphore</a>
+  <a href="#s5-cv">&nbsp;&nbsp;Condition Variables</a>
+  <a href="#s5-atomic">&nbsp;&nbsp;CAS & Atomics</a>
+  <a href="#s6" class="section-head">6. Deadlocks</a>
+  <a href="#s7" class="section-head">7. Classic Problems</a>
+  <a href="#s7-pc">&nbsp;&nbsp;Producer-Consumer</a>
+  <a href="#s7-rw">&nbsp;&nbsp;Readers-Writers</a>
+  <a href="#s7-dp">&nbsp;&nbsp;Dining Philosophers</a>
+  <a href="#s8" class="section-head">8. Advanced Concurrency</a>
+  <a href="#s8-lockfree">&nbsp;&nbsp;Lock-Free Structures</a>
+  <a href="#s8-memory">&nbsp;&nbsp;Memory Models</a>
+  <a href="#s9" class="section-head">9. Linux Internals</a>
+  <a href="#s10" class="section-head">10. Language Concurrency</a>
+  <a href="#s11" class="section-head">11. Interview Question Bank</a>
+  <a href="#s12" class="section-head">12. Cheat Sheet</a>
+</div>
+<button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">&#9776;</button>
+
+<!-- ==================== TITLE ==================== -->
+<section class="title-slide" id="title">
+  <h1>OS & Multithreading<br>Interview Masterclass</h1>
+  <p class="subtitle">Basics to Advanced &middot; 30+ Interview Questions with Solutions<br>SDE-2 @ Google, Meta, Amazon, Microsoft, Apple</p>
+  <div class="tags">
+    <span class="tag tag-red">Processes & Threads</span>
+    <span class="tag tag-blue">Synchronization</span>
+    <span class="tag tag-green">Memory Management</span>
+    <span class="tag tag-yellow">Concurrency Patterns</span>
+  </div>
+  <p style="margin-top:30px;color:var(--text-dim);font-size:14px;">Click any question to reveal the answer &middot; Use sidebar for navigation &middot; <button class="btn" onclick="toggleAllAnswers()" style="margin-left:8px;">Show/Hide All Answers</button></p>
+</section>
+
+<!-- ==================== SECTION 1: PROCESSES ==================== -->
+<section id="s1">
+  <h2><span class="num">01</span> Process Management</h2>
+  <p class="section-subtitle">The fundamental unit of work in an operating system</p>
+
+  <h3 id="s1-states">Process vs Program & Process States</h3>
+
+  <div class="vs" style="margin-bottom:20px;">
+    <div class="vs-card">
+      <h4 style="color:var(--accent)">Program</h4>
+      <ul>
+        <li><span class="hl">Passive entity</span> — executable file on disk</li>
+        <li>Just code + static data</li>
+        <li>Example: <code>/usr/bin/python3</code></li>
+      </ul>
+    </div>
+    <div class="vs-divider">vs</div>
+    <div class="vs-card">
+      <h4 style="color:var(--green)">Process</h4>
+      <ul>
+        <li><span class="hl-green">Active entity</span> — program in execution</li>
+        <li>Code + PC + registers + stack + heap + data</li>
+        <li>Has its own address space</li>
+      </ul>
+    </div>
+  </div>
+
+  <p><strong>Analogy:</strong> A recipe (program) vs actually cooking the dish (process). Multiple cooks can follow the same recipe simultaneously.</p>
+
+  <h4>Process Lifecycle</h4>
+  <div class="diagram">
+          admit           dispatch
+   NEW ─────────▶ READY ──────────▶ RUNNING
+                    ▲                   │
+                    │   interrupt       │
+                    ├───────────────────┘
+                    │                   │
+                    │  I/O complete     │  exit
+                    │                   ▼
+                 WAITING ◀────────  TERMINATED
+                         I/O wait</div>
+
+  <div class="callout callout-warn">
+    <div class="callout-title">Common Pitfall</div>
+    <strong>Ready ≠ Waiting.</strong> A Ready process needs only the CPU. A Waiting process needs an external event (I/O completion) before it can even be considered for the CPU.
+  </div>
+
+  <h3 id="s1-pcb">Process Control Block & Context Switching</h3>
+
+  <table>
+    <tr><th>PCB Field</th><th>Description</th></tr>
+    <tr><td>PID</td><td>Unique process identifier</td></tr>
+    <tr><td>Process State</td><td>New, Ready, Running, Waiting, Terminated</td></tr>
+    <tr><td>Program Counter</td><td>Address of next instruction</td></tr>
+    <tr><td>CPU Registers</td><td>All process-specific register contents</td></tr>
+    <tr><td>Memory Info</td><td>Page tables, segment tables, base/limit</td></tr>
+    <tr><td>I/O Status</td><td>Open files, allocated devices</td></tr>
+    <tr><td>Scheduling Info</td><td>Priority, CPU time consumed, queue pointers</td></tr>
+  </table>
+
+  <h4>Context Switch — What Happens</h4>
+  <ol>
+    <li>Timer interrupt or syscall triggers trap to kernel mode</li>
+    <li>Save current process's CPU state (registers, PC, flags) into its PCB</li>
+    <li>Update process state (Running → Ready or Waiting)</li>
+    <li>Scheduler selects next process</li>
+    <li>Load new process's state from its PCB into CPU registers</li>
+    <li>Switch page tables (load CR3 on x86) — <span class="hl">TLB flush!</span></li>
+    <li>Jump to new process's program counter</li>
+  </ol>
+
+  <div class="callout callout-key">
+    <div class="callout-title">Cost</div>
+    <strong>Direct:</strong> Register save/restore ~1-10μs. <strong>Indirect (dominant):</strong> TLB flush, cache pollution, pipeline flush — hundreds of μs as caches warm up.
+  </div>
+
+  <div class="formula">Overhead = t_cs / (q + t_cs) &nbsp;&nbsp;|&nbsp;&nbsp; 10ms quantum, 0.01ms switch = 0.1% overhead</div>
+
+  <h3 id="s1-fork">Process Creation: fork(), exec(), clone()</h3>
+
+  <div class="grid grid-3">
+    <div class="card">
+      <div class="card-title">fork()</div>
+      <ul>
+        <li>Creates child as <strong>exact copy</strong> of parent</li>
+        <li>Returns <span class="hl-green">0 to child</span>, <span class="hl-cyan">child PID to parent</span></li>
+        <li>Uses <strong>Copy-on-Write (COW)</strong></li>
+        <li>Only copies page tables, not actual pages</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">exec()</div>
+      <ul>
+        <li><strong>Replaces</strong> current process image with new program</li>
+        <li>Same PID, same PCB — new code/data/stack</li>
+        <li>Common: <code>fork()</code> then <code>exec()</code></li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">clone() (Linux)</div>
+      <ul>
+        <li>Flexible: choose what to share (VM, files, signals)</li>
+        <li><strong>Threads = clone()</strong> with shared everything</li>
+        <li><code>CLONE_VM | CLONE_FS | CLONE_FILES</code></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout callout-tip">
+    <div class="callout-title">Copy-on-Write (COW)</div>
+    After fork(), parent and child share same physical pages (marked read-only). On write, a protection fault copies only the modified page. If child immediately calls exec(), data pages are <strong>never copied</strong>.
+  </div>
+
+  <h3 id="s1-ipc">Inter-Process Communication (IPC)</h3>
+
+  <table>
+    <tr><th>Mechanism</th><th>Direction</th><th>Speed</th><th>Best For</th></tr>
+    <tr><td><span class="hl-cyan">Pipe</span></td><td>Unidirectional</td><td>Fast</td><td>Parent-child, simple streaming</td></tr>
+    <tr><td><span class="hl-cyan">Named Pipe (FIFO)</span></td><td>Unidirectional</td><td>Fast</td><td>Unrelated processes</td></tr>
+    <tr><td><span class="hl-cyan">Message Queue</span></td><td>Bidirectional</td><td>Medium</td><td>Structured messages</td></tr>
+    <tr><td><span class="hl-green">Shared Memory</span></td><td>Bidirectional</td><td><strong>Fastest</strong></td><td>Large data, high throughput</td></tr>
+    <tr><td><span class="hl-blue">Socket</span></td><td>Bidirectional</td><td>Medium</td><td>Network/cross-machine</td></tr>
+    <tr><td><span class="hl-yellow">Signal</span></td><td>Unidirectional</td><td>Very fast</td><td>Async notification (limited info)</td></tr>
+  </table>
+
+  <h4>Zombie vs Orphan Processes</h4>
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-title" style="color:var(--accent)">Zombie</div>
+      <p>Process <strong>has finished</strong> but parent hasn't called <code>wait()</code>. Still has PID entry. Shows as <code>&lt;defunct&gt;</code>.</p>
+      <p><strong>Fix:</strong> SIGCHLD handler, double-fork trick, <code>waitpid(WNOHANG)</code></p>
+    </div>
+    <div class="card">
+      <div class="card-title" style="color:var(--green)">Orphan</div>
+      <p>Process whose <strong>parent has terminated</strong>. Adopted by init (PID 1). <strong>Not harmful</strong> — continues running normally.</p>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-q" onclick="toggleAnswer(this)">What happens when you call fork() inside a loop that runs 3 times? <span class="qa-difficulty diff-medium">Medium</span></div>
+    <div class="qa-a">
+      After the loop, there are <strong>2<sup>3</sup> = 8 processes</strong>. Each iteration doubles the number of processes. Iteration 1: 1→2 processes. Iteration 2: 2→4 processes. Iteration 3: 4→8 processes. Each child continues the loop from where it was forked. <strong>Follow-up:</strong> How many times is "hello" printed if <code>printf("hello")</code> is after the loop? Answer: 8 times.
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-q" onclick="toggleAnswer(this)">When would you choose processes over threads? <span class="qa-difficulty diff-easy">Easy</span></div>
+    <div class="qa-a">
+      Choose <strong>processes</strong> when: (1) Fault isolation is critical — one crash shouldn't kill everything (e.g., Chrome tabs), (2) Security boundaries needed — separate address spaces prevent data leaks, (3) CPU-bound work in Python (GIL makes threads useless for parallelism). Choose <strong>threads</strong> when: (1) Shared state is needed — threads share heap memory directly, (2) Low creation/switching overhead matters, (3) I/O-bound work where many tasks wait concurrently.
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECTION 2: SCHEDULING ==================== -->
+<section id="s2">
+  <h2><span class="num">02</span> CPU Scheduling</h2>
+  <p class="section-subtitle">How the OS decides which process runs next</p>
+
+  <h4>Scheduling Criteria</h4>
+  <table>
+    <tr><th>Criterion</th><th>Definition</th><th>Goal</th></tr>
+    <tr><td>CPU Utilization</td><td>% of time CPU is busy</td><td>Maximize</td></tr>
+    <tr><td>Throughput</td><td>Processes completed per unit time</td><td>Maximize</td></tr>
+    <tr><td>Turnaround Time</td><td>Submission → Completion</td><td>Minimize</td></tr>
+    <tr><td>Waiting Time</td><td>Total time in ready queue</td><td>Minimize</td></tr>
+    <tr><td>Response Time</td><td>Submission → First response</td><td>Minimize</td></tr>
+  </table>
+
+  <div class="formula">Turnaround = Completion - Arrival &nbsp;&nbsp;|&nbsp;&nbsp; Waiting = Turnaround - Burst</div>
+
+  <h3 id="s2-algos">Scheduling Algorithms</h3>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-title">FCFS (First Come First Served)</div>
+      <p>Non-preemptive. Serves in arrival order.</p>
+      <p><span class="hl">Convoy effect:</span> Long CPU-bound process blocks short I/O-bound ones.</p>
+      <p>Simple but generally poor avg waiting time.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">SJF / SRTF</div>
+      <p><strong>SJF:</strong> Non-preemptive. Pick shortest burst next. <span class="hl-green">Optimal avg waiting time</span> (non-preemptive).</p>
+      <p><strong>SRTF:</strong> Preemptive SJF. Optimal among all.</p>
+      <p><span class="hl">Problem:</span> Can't know future bursts. Use exponential averaging. Can cause starvation.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">Round Robin (RR)</div>
+      <p>Preemptive. Fixed time quantum <code>q</code>.</p>
+      <p><code>q</code> too large → FCFS. <code>q</code> too small → excessive context switching.</p>
+      <p>Rule: 80% of CPU bursts should finish within one quantum. Good for response time.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">Priority Scheduling</div>
+      <p>Highest priority runs first. Can starve low-priority.</p>
+      <p><span class="hl-green">Solution: Aging</span> — gradually increase priority of waiting processes.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">Multilevel Queue</div>
+      <p>Multiple ready queues with different algorithms. E.g., RR for foreground, FCFS for background.</p>
+      <p>Fixed priority between queues. Processes <strong>cannot move</strong> between queues.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">MLFQ (Multilevel Feedback Queue)</div>
+      <p>Processes <strong>can move</strong> between queues based on behavior.</p>
+      <p>Uses full quantum → demoted (CPU-bound). Gives up early → stays/promoted (I/O-bound).</p>
+      <p>Periodic boost prevents starvation. <span class="hl-green">Most real OS schedulers use MLFQ concepts.</span></p>
+    </div>
+  </div>
+
+  <h3 id="s2-cfs">Linux CFS (Completely Fair Scheduler)</h3>
+  <div class="card">
+    <div class="card-title">How CFS Works</div>
+    <ul>
+      <li>Uses a <strong>red-black tree</strong> ordered by <span class="hl-cyan">virtual runtime (vruntime)</span></li>
+      <li>Process with smallest vruntime is always selected next</li>
+      <li>Nice value affects vruntime accumulation rate: nice -20 (high priority) accumulates slower, nice +19 accumulates faster</li>
+      <li>Time slice is <strong>not fixed</strong> — computed from "target latency" divided among runnable processes by weight</li>
+      <li>Scheduling decision: <strong>O(log n)</strong> for insert/remove, <strong>O(1)</strong> for next-to-run (cached leftmost node)</li>
+    </ul>
+  </div>
+
+  <div class="qa">
+    <div class="qa-q" onclick="toggleAnswer(this)">Design a scheduler for a web server. What algorithm would you choose and why? <span class="qa-difficulty diff-medium">Medium</span></div>
+    <div class="qa-a">
+      <strong>MLFQ</strong> is the best choice. Short requests (page loads, API calls) naturally get high priority because they finish within their time quantum. Long-running batch jobs (report generation, data processing) sink to lower queues. This gives interactive requests excellent response time without starving batch work. Add periodic priority boosting to prevent starvation. Consider: separate queues for real-time tasks (health checks) and background tasks (logging, cleanup). For the web server's thread pool: use work stealing for load balancing across cores.
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-q" onclick="toggleAnswer(this)">Can FIFO page replacement cause more page faults with MORE frames? Explain. <span class="qa-difficulty diff-hard">Hard</span></div>
+    <div class="qa-a">
+      Yes! This is <strong>Belady's Anomaly</strong>. With FIFO, the reference string 1,2,3,4,1,2,5,1,2,3,4,5 gives <strong>9 faults with 3 frames</strong> but <strong>10 faults with 4 frames</strong>. This happens because FIFO doesn't consider recency or frequency — it blindly evicts the oldest page. LRU and OPT are "stack algorithms" and <strong>never</strong> exhibit this anomaly (more frames always means fewer or equal faults).
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECTION 3: MEMORY ==================== -->
+<section id="s3">
+  <h2><span class="num">03</span> Memory Management</h2>
+  <p class="section-subtitle">How the OS manages the most precious resource</p>
+
+  <h3 id="s3-paging">Paging & TLB</h3>
+
+  <p>Physical memory → fixed-size <strong>frames</strong>. Logical memory → same-size <strong>pages</strong> (typically 4KB). A <strong>page table</strong> maps pages to frames.</p>
+
+  <h4>Address Translation</h4>
+  <div class="diagram">
+Logical Address:  [ Page Number (20 bits) | Offset (12 bits) ]
+                           │
+                    Page Table Lookup
+                           │
+                           ▼
+Physical Address: [ Frame Number | Offset (12 bits) ]
+
+32-bit, 4KB pages → 2^20 = 1M page table entries</div>
+
+  <h4>TLB (Translation Lookaside Buffer)</h4>
+  <p>Small, fast hardware cache (64-1024 entries, ~1ns access) for recent page-to-frame mappings.</p>
+
+  <div class="formula">EAT = h × (t_tlb + m) + (1-h) × (t_tlb + 2m)</div>
+  <p style="text-align:center;color:var(--text-dim);font-size:13px;">h=hit ratio, t_tlb=TLB access time, m=memory access time. With h=0.99, t=1ns, m=100ns: EAT=102ns (vs 200ns without TLB)</p>
+
+  <h4>Multi-level Page Tables</h4>
+  <div class="card">
+    <p><strong>Problem:</strong> Flat page table for 64-bit address = astronomically large.</p>
+    <p><strong>Solution:</strong> x86-64 uses <strong>4-level page table</strong>: PML4 → PDPT → PD → PT. Each level has 512 entries (9 bits). Only allocate tables for address ranges actually in use.</p>
+    <p>9 + 9 + 9 + 9 + 12 = 48 bits used of 64-bit address.</p>
+  </div>
+
+  <h3 id="s3-virtual">Virtual Memory & Page Replacement</h3>
+
+  <p><strong>Demand Paging:</strong> Pages loaded only when accessed. Access to missing page triggers a <strong>page fault</strong>.</p>
+
+  <div class="formula">EAT = (1-p) × m + p × fault_time &nbsp;&nbsp;|&nbsp;&nbsp; fault_time ≈ 10ms</div>
+  <p style="text-align:center;color:var(--text-dim);font-size:13px;">Even 0.1% page fault rate: EAT = 0.999×100ns + 0.001×10ms = ~10μs — 100× slower!</p>
+
+  <h4>Page Replacement Algorithms</h4>
+  <table>
+    <tr><th>Algorithm</th><th>Strategy</th><th>Pros</th><th>Cons</th></tr>
+    <tr><td><strong>FIFO</strong></td><td>Evict oldest page</td><td>Simple</td><td>Belady's anomaly</td></tr>
+    <tr><td><strong>Optimal</strong></td><td>Evict page not used for longest future time</td><td>Provably optimal</td><td>Requires future knowledge</td></tr>
+    <tr><td><strong>LRU</strong></td><td>Evict least recently used</td><td>Good approximation of optimal</td><td>Expensive to implement exactly</td></tr>
+    <tr><td><strong>Clock (2nd Chance)</strong></td><td>FIFO + reference bit</td><td>Good LRU approximation, efficient</td><td>Not as accurate as pure LRU</td></tr>
+  </table>
+
+  <h3 id="s3-thrashing">Thrashing</h3>
+  <div class="callout callout-key">
+    <div class="callout-title">Thrashing = Death Spiral</div>
+    <p>Process spends more time paging than executing. Too many processes → each gets too few frames → frequent page faults → I/O overload → CPU appears idle → scheduler admits MORE processes → worse.</p>
+    <p><strong>Solutions:</strong> Working Set Model (only admit process if working set fits), Page Fault Frequency monitoring, reduce multiprogramming degree, add RAM.</p>
+  </div>
+
+  <h4>Kernel Memory Allocation</h4>
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-title">Buddy System</div>
+      <p>Split memory into blocks of 2<sup>k</sup>. Split larger blocks to serve smaller requests. Merge ("coalesce") buddies when freed. <strong>O(log n)</strong> allocation. Internal fragmentation (33KB request gets 64KB).</p>
+    </div>
+    <div class="card">
+      <div class="card-title">Slab Allocator</div>
+      <p>Pre-allocate caches per object type (inodes, task_structs). No fragmentation for same-type objects. <strong>O(1)</strong> allocation. Objects can be pre-initialized and recycled.</p>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-q" onclick="toggleAnswer(this)">Walk me through what happens when a process accesses a virtual address. <span class="qa-difficulty diff-medium">Medium</span></div>
+    <div class="qa-a">
+      <strong>1.</strong> CPU generates virtual address, split into page number + offset.<br>
+      <strong>2.</strong> Check TLB for page→frame mapping. <strong>TLB Hit:</strong> Get frame number directly, combine with offset → physical address → access memory.<br>
+      <strong>3. TLB Miss:</strong> Walk the page table hierarchy (4 levels on x86-64). Each level requires a memory access.<br>
+      <strong>4.</strong> Check valid bit in final page table entry. If valid: load TLB entry, retry. If invalid: <strong>page fault</strong>.<br>
+      <strong>5. Page Fault:</strong> Trap to kernel. Check if address is valid (segfault if not). Find free frame (or evict via page replacement). Read page from disk (swap). Update page table entry. Update TLB. Restart the faulting instruction.<br>
+      <strong>Follow-up:</strong> "What if two threads fault on the same page simultaneously?" — The OS serializes page faults per page. The second thread blocks until the first fault is resolved, then finds the page already loaded.
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-q" onclick="toggleAnswer(this)">How does malloc() work internally? <span class="qa-difficulty diff-hard">Hard</span></div>
+    <div class="qa-a">
+      <strong>Small allocations (&lt;128KB typically):</strong> malloc uses <code>brk()</code>/<code>sbrk()</code> to extend the heap. It maintains a <strong>free list</strong> of previously freed blocks. On allocation: search free list (first-fit, best-fit, or segregated fits). If no suitable block: extend heap with sbrk(). On free: add block to free list, coalesce adjacent free blocks.<br><br>
+      <strong>Large allocations (&ge;128KB):</strong> Uses <code>mmap()</code> to get private anonymous pages directly from the kernel. On free: <code>munmap()</code> returns pages immediately.<br><br>
+      <strong>Modern allocators (glibc ptmalloc2, jemalloc, tcmalloc):</strong> Use per-thread arenas to reduce lock contention. Size classes with segregated free lists. Thread-local caches for small objects. Magazine/slab layers for common sizes.
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECTION 4: THREADS ==================== -->
+<section id="s4">
+  <h2><span class="num">04</span> Threading Fundamentals</h2>
+  <p class="section-subtitle">Lightweight execution units within a process</p>
+
+  <h4>Thread vs Process</h4>
+  <table>
+    <tr><th>Dimension</th><th>Process</th><th>Thread</th></tr>
+    <tr><td>Memory</td><td>Separate address space; needs IPC</td><td>Shares heap, code, data; own stack + registers</td></tr>
+    <tr><td>Creation cost</td><td>Heavy (copy page tables, FDs)</td><td>Light (allocate stack + TCB only)</td></tr>
+    <tr><td>Context switch</td><td>Expensive (TLB flush, page table swap)</td><td>Cheaper (same address space, no TLB flush)</td></tr>
+    <tr><td>Fault isolation</td><td>One crash doesn't kill others</td><td>One crash kills entire process</td></tr>
+    <tr><td>Communication</td><td>Pipes, sockets, shared memory</td><td>Direct memory access (needs synchronization)</td></tr>
+  </table>
+
+  <h3 id="s4-models">Threading Models</h3>
+  <div class="grid grid-3">
+    <div class="card">
+      <div class="card-title">Many-to-One</div>
+      <p>Many user threads → one kernel thread. Fast switching. <span class="hl">No true parallelism</span>. One block → all block.</p>
+      <p><em>Example: Early green threads</em></p>
+    </div>
+    <div class="card">
+      <div class="card-title">One-to-One</div>
+      <p>Each user thread → one kernel thread. <span class="hl-green">True parallelism</span>. Heavier creation.</p>
+      <p><em>Example: Linux pthreads, modern Java</em></p>
+    </div>
+    <div class="card">
+      <div class="card-title">Many-to-Many (M:N)</div>
+      <p>M user threads → N kernel threads. Best of both. Very complex.</p>
+      <p><em>Example: <span class="hl-cyan">Go goroutines</span></em></p>
+    </div>
+  </div>
+
+  <h3 id="s4-pools">Thread Pools</h3>
+  <div class="card">
+    <div class="card-title">Why Thread Pools?</div>
+    <p>Pre-create worker threads that pick tasks from a shared queue. Benefits: amortized creation cost, bounded resource usage, prevents thread explosion.</p>
+
+    <h4>Sizing Formula</h4>
+    <div class="grid grid-2">
+      <div class="callout callout-info">
+        <div class="callout-title">CPU-bound tasks</div>
+        <div class="formula">Pool Size = N (number of cores)</div>
+        <p>Or N+1 to handle occasional page faults. More threads = wasted context switches.</p>
+      </div>
+      <div class="callout callout-info">
+        <div class="callout-title">I/O-bound tasks</div>
+        <div class="formula">Pool Size = N × (1 + W/C)</div>
+        <p>W = wait time, C = compute time. If 90% I/O (W/C=9): ~10N threads.</p>
+      </div>
+    </div>
+  </div>
+
+  <h4>Green Threads, Coroutines, Fibers</h4>
+  <table>
+    <tr><th>Concept</th><th>Scheduling</th><th>Stack Size</th><th>Example</th></tr>
+    <tr><td>Green threads</td><td>Runtime (not OS)</td><td>Small (KB)</td><td>Erlang processes</td></tr>
+    <tr><td>Coroutines</td><td>Cooperative (explicit yield)</td><td>Very small</td><td>Python async, Kotlin coroutines</td></tr>
+    <tr><td>Fibers</td><td>Cooperative</td><td>Small</td><td>Java virtual threads (Project Loom)</td></tr>
+    <tr><td>Goroutines</td><td>M:N with preemption</td><td>~2KB initial, growable</td><td>Go</td></tr>
+  </table>
+</section>
+
+<!-- ==================== SECTION 5: SYNCHRONIZATION ==================== -->
+<section id="s5">
+  <h2><span class="num">05</span> Synchronization Primitives</h2>
+  <p class="section-subtitle">The tools that make concurrent access safe</p>
+
+  <h3 id="s5-mutex">Mutex vs Semaphore</h3>
+
+  <table>
+    <tr><th>Property</th><th>Mutex</th><th>Semaphore</th></tr>
+    <tr><td>Ownership</td><td><span class="hl-green">Yes</span> — only locker can unlock</td><td><span class="hl">No</span> — any thread can signal</td></tr>
+    <tr><td>Purpose</td><td>Mutual exclusion</td><td>Signaling / resource counting</td></tr>
+    <tr><td>Count</td><td>Binary (locked/unlocked)</td><td>Arbitrary non-negative integer</td></tr>
+    <tr><td>Priority inheritance</td><td>Supported</td><td>Not supported (no owner)</td></tr>
+    <tr><td>Use case</td><td>Protecting critical sections</td><td>Producer-consumer, rate limiting</td></tr>
+  </table>
+
+  <div class="callout callout-key">
+    <div class="callout-title">Key Interview Distinction</div>
+    A mutex is about <strong>ownership of a critical section</strong>. A semaphore is about <strong>signaling availability of resources</strong>. They are NOT interchangeable.
+  </div>
+
+  <h4>Spinlock — When to Use</h4>
+  <table>
+    <tr><th>Condition</th><th>Use Spinlock</th><th>Use Mutex</th></tr>
+    <tr><td>Critical section</td><td>Very short (&lt; context switch cost)</td><td>Longer duration</td></tr>
+    <tr><td>Cores</td><td>Multi-core only</td><td>Single or multi-core</td></tr>
+    <tr><td>Context</td><td>Kernel / interrupt handlers</td><td>User space</td></tr>
+  </table>
+
+  <h4>Read-Write Locks</h4>
+  <p>Allow concurrent reads, exclusive writes. Three variants:</p>
+  <ul>
+    <li><strong>Readers-preference:</strong> No reader waits unless writer holds lock. <span class="hl">Writers can starve.</span></li>
+    <li><strong>Writers-preference:</strong> Waiting writer blocks new readers. <span class="hl">Readers can starve.</span></li>
+    <li><strong>Fair (FIFO):</strong> Requests served in order. No starvation.</li>
+  </ul>
+
+  <h3 id="s5-cv">Condition Variables</h3>
+
+  <pre><code><span class="cm">// Producer</span>
+mutex.<span class="fn">lock</span>()
+buffer.<span class="fn">add</span>(item)
+cond.<span class="fn">signal</span>()             <span class="cm">// wake one waiting consumer</span>
+mutex.<span class="fn">unlock</span>()
+
+<span class="cm">// Consumer</span>
+mutex.<span class="fn">lock</span>()
+<span class="kw">while</span> buffer.<span class="fn">isEmpty</span>():   <span class="cm">// MUST be while, not if!</span>
+    cond.<span class="fn">wait</span>(mutex)      <span class="cm">// atomically: release mutex + sleep</span>
+item = buffer.<span class="fn">remove</span>()
+mutex.<span class="fn">unlock</span>()</code></pre>
+
+  <div class="callout callout-warn">
+    <div class="callout-title">Why while() and NOT if()?</div>
+    <strong>Spurious wakeups:</strong> A thread can be woken without the condition being signaled (POSIX allows this). Also, another thread may consume the resource between signal() and the waiter re-acquiring the mutex. The while loop re-checks after every wakeup.
+  </div>
+
+  <h3 id="s5-atomic">Compare-and-Swap (CAS) & Atomics</h3>
+
+  <pre><code><span class="cm">// Hardware-supported atomic operation</span>
+<span class="fn">CAS</span>(address, expected, desired) → bool:
+    <span class="kw">atomically</span>:
+        <span class="kw">if</span> *address == expected:
+            *address = desired
+            <span class="kw">return</span> <span class="num">true</span>
+        <span class="kw">else</span>:
+            <span class="kw">return</span> <span class="num">false</span>
+
+<span class="cm">// Lock-free counter</span>
+<span class="fn">increment</span>(counter):
+    <span class="kw">loop</span>:
+        old = counter.<span class="fn">load</span>()
+        new = old + <span class="num">1</span>
+        <span class="kw">if</span> <span class="fn">CAS</span>(counter, old, new):
+            <span class="kw">return</span></code></pre>
+
+  <div class="callout callout-warn">
+    <div class="callout-title">ABA Problem</div>
+    Thread reads A, gets preempted. Another thread changes A→B→A. First thread's CAS succeeds (value is A) but state has changed. <strong>Solution:</strong> Tagged pointers — add a version counter.
+  </div>
+
+  <div class="qa">
+    <div class="qa-q" onclick="toggleAnswer(this)">Implement a thread-safe bounded blocking queue using mutex and condition variables. <span class="qa-difficulty diff-hard">Hard</span></div>
+    <div class="qa-a">
+<pre><code><span class="kw">class</span> <span class="fn">BlockingQueue</span>&lt;T&gt; {
+    queue = []
+    capacity = N
+    mutex = Mutex()
+    not_full = ConditionVariable()
+    not_empty = ConditionVariable()
+
+    <span class="fn">enqueue</span>(item):
+        mutex.lock()
+        <span class="kw">while</span> queue.size() == capacity:
+            not_full.wait(mutex)     <span class="cm">// wait until not full</span>
+        queue.push_back(item)
+        not_empty.signal()           <span class="cm">// wake a consumer</span>
+        mutex.unlock()
+
+    <span class="fn">dequeue</span>() → T:
+        mutex.lock()
+        <span class="kw">while</span> queue.isEmpty():
+            not_empty.wait(mutex)    <span class="cm">// wait until not empty</span>
+        item = queue.pop_front()
+        not_full.signal()            <span class="cm">// wake a producer</span>
+        mutex.unlock()
+        <span class="kw">return</span> item
+}</code></pre>
+      <strong>Key points:</strong> Two condition variables (not_full, not_empty) for separate conditions. Always use <code>while</code> loops. <code>signal()</code> wakes one thread; use <code>broadcast()</code> if multiple threads could proceed.
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-q" onclick="toggleAnswer(this)">What is priority inversion? Tell me about the Mars Pathfinder incident. <span class="qa-difficulty diff-medium">Medium</span></div>
+    <div class="qa-a">
+      <strong>Priority inversion:</strong> A high-priority thread H is effectively blocked by a low-priority thread L, because L holds a lock H needs, and a medium-priority thread M keeps preempting L.<br><br>
+      <strong>Mars Pathfinder (1997):</strong> The Pathfinder rover used VxWorks RTOS. A high-priority bus management task shared a mutex with a low-priority meteorological task. A medium-priority communications task would preempt the meteorological task, preventing it from releasing the mutex. The bus management task would miss its deadline, triggering a system reset. It happened repeatedly after landing.<br><br>
+      <strong>Fix:</strong> <span class="hl-green">Priority inheritance</span> — when H blocks on a lock held by L, temporarily boost L's priority to H's level, preventing M from preempting L. The engineers uploaded a patch enabling priority inheritance in VxWorks, fixing the issue remotely on Mars.
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECTION 6: DEADLOCKS ==================== -->
+<section id="s6">
+  <h2><span class="num">06</span> Deadlocks</h2>
+  <p class="section-subtitle">When threads wait forever in a circular chain</p>
+
+  <h3>Four Necessary Conditions (Coffman)</h3>
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-title">1. Mutual Exclusion</div>
+      <p>At least one resource held in non-shareable mode</p>
+    </div>
+    <div class="card">
+      <div class="card-title">2. Hold and Wait</div>
+      <p>Thread holds resources while waiting for more</p>
+    </div>
+    <div class="card">
+      <div class="card-title">3. No Preemption</div>
+      <p>Resources can't be forcibly taken away</p>
+    </div>
+    <div class="card">
+      <div class="card-title">4. Circular Wait</div>
+      <p>Circular chain: each waits for next thread's resource</p>
+    </div>
+  </div>
+  <p><strong>Break ANY one condition → no deadlock.</strong></p>
+
+  <h4>Prevention Strategies</h4>
+  <table>
+    <tr><th>Condition</th><th>Prevention</th><th>Practicality</th></tr>
+    <tr><td>Mutual exclusion</td><td>Use lock-free algorithms</td><td>Often impossible</td></tr>
+    <tr><td>Hold and wait</td><td>Acquire all resources atomically</td><td>Reduces concurrency</td></tr>
+    <tr><td>No preemption</td><td>Release all if can't get next, retry</td><td>Works for memory/CPU</td></tr>
+    <tr><td><span class="hl-green">Circular wait</span></td><td><span class="hl-green">Total ordering — always acquire locks in order</span></td><td><span class="hl-green">Most practical!</span></td></tr>
+  </table>
+
+  <pre><code><span class="cm">// Lock ordering — ALWAYS acquire lockA before lockB</span>
+<span class="cm">// Thread 1:</span>           <span class="cm">// Thread 2:</span>
+lockA.<span class="fn">lock</span>()            lockA.<span class="fn">lock</span>()    <span class="cm">// same order!</span>
+lockB.<span class="fn">lock</span>()            lockB.<span class="fn">lock</span>()
+<span class="cm">// work</span>                 <span class="cm">// work</span>
+lockB.<span class="fn">unlock</span>()          lockB.<span class="fn">unlock</span>()
+lockA.<span class="fn">unlock</span>()          lockA.<span class="fn">unlock</span>()</code></pre>
+
+  <h4>Deadlock vs Livelock vs Starvation</h4>
+  <div class="grid grid-3">
+    <div class="card">
+      <div class="card-title" style="color:var(--accent)">Deadlock</div>
+      <p>Threads <strong>blocked forever</strong> — no progress. Each holds a resource the other needs.</p>
+    </div>
+    <div class="card">
+      <div class="card-title" style="color:var(--yellow)">Livelock</div>
+      <p>Threads <strong>not blocked</strong> but make <strong>no progress</strong>. Keep responding to each other's actions. Like two people in a hallway stepping aside the same way.</p>
+      <p><strong>Fix:</strong> Randomized backoff.</p>
+    </div>
+    <div class="card">
+      <div class="card-title" style="color:var(--orange)">Starvation</div>
+      <p>Thread <strong>perpetually denied</strong> resources. Others always get priority.</p>
+      <p><strong>Fix:</strong> Fair locks, aging, bounded waiting.</p>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-q" onclick="toggleAnswer(this)">How would you detect a deadlock in a running system? <span class="qa-difficulty diff-medium">Medium</span></div>
+    <div class="qa-a">
+      <strong>1. Build a Wait-For Graph:</strong> Nodes = threads, edges = "waiting for lock held by." If there's a <strong>cycle</strong>, deadlock exists.<br>
+      <strong>2. Tools:</strong> <code>jstack</code> (Java) — prints thread dump with lock info and detects cycles. <code>gdb</code> + <code>thread apply all bt</code> (C++). <code>pstack</code>/<code>gcore</code> for production processes.<br>
+      <strong>3. Database approach:</strong> Maintain wait-for graph continuously. Run cycle detection periodically or when a thread waits longer than a timeout. On detection, abort the transaction with least cost (youngest, least work done).<br>
+      <strong>4. Recovery:</strong> Kill one thread in the cycle, preempt its resources, or roll back to a checkpoint.<br>
+      <strong>Follow-up:</strong> "What if detection is too expensive?" Use timeouts — if a lock acquisition takes longer than X ms, assume potential deadlock and back off.
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECTION 7: CLASSIC PROBLEMS ==================== -->
+<section id="s7">
+  <h2><span class="num">07</span> Classic Concurrency Problems</h2>
+  <p class="section-subtitle">The canonical problems every interviewer loves</p>
+
+  <h3 id="s7-pc">Producer-Consumer (Bounded Buffer)</h3>
+
+  <p>Producers generate data into a fixed-size buffer. Consumers remove data. Producers wait when full; consumers wait when empty.</p>
+
+  <h4>Semaphore Solution (Elegant)</h4>
+  <pre><code>empty = <span class="fn">Semaphore</span>(<span class="num">N</span>)     <span class="cm">// counts empty slots</span>
+full  = <span class="fn">Semaphore</span>(<span class="num">0</span>)     <span class="cm">// counts filled slots</span>
+mutex = <span class="fn">Semaphore</span>(<span class="num">1</span>)     <span class="cm">// mutual exclusion</span>
+
+<span class="fn">producer</span>():
+    <span class="kw">while</span> true:
+        item = <span class="fn">produce</span>()
+        empty.<span class="fn">wait</span>()         <span class="cm">// wait for empty slot</span>
+        mutex.<span class="fn">wait</span>()
+        buffer.<span class="fn">enqueue</span>(item)
+        mutex.<span class="fn">signal</span>()
+        full.<span class="fn">signal</span>()          <span class="cm">// signal filled slot</span>
+
+<span class="fn">consumer</span>():
+    <span class="kw">while</span> true:
+        full.<span class="fn">wait</span>()           <span class="cm">// wait for filled slot</span>
+        mutex.<span class="fn">wait</span>()
+        item = buffer.<span class="fn">dequeue</span>()
+        mutex.<span class="fn">signal</span>()
+        empty.<span class="fn">signal</span>()         <span class="cm">// signal empty slot</span>
+        <span class="fn">consume</span>(item)</code></pre>
+
+  <div class="callout callout-warn">
+    <div class="callout-title">Order matters!</div>
+    If you swap <code>empty.wait()</code> and <code>mutex.wait()</code> in the producer, you get a deadlock: producer holds mutex, waits on empty, but consumer can't signal empty because it can't acquire mutex.
+  </div>
+
+  <h3 id="s7-rw">Readers-Writers</h3>
+  <h4>Fair Variant (No Starvation)</h4>
+  <pre><code>service_queue  = <span class="fn">Semaphore</span>(<span class="num">1</span>)
+resource_mutex = <span class="fn">Semaphore</span>(<span class="num">1</span>)
+read_count_mutex = <span class="fn">Semaphore</span>(<span class="num">1</span>)
+read_count = <span class="num">0</span>
+
+<span class="fn">reader</span>():
+    service_queue.<span class="fn">wait</span>()        <span class="cm">// wait in line</span>
+    read_count_mutex.<span class="fn">wait</span>()
+    read_count++
+    <span class="kw">if</span> read_count == <span class="num">1</span>:
+        resource_mutex.<span class="fn">wait</span>()
+    read_count_mutex.<span class="fn">signal</span>()
+    service_queue.<span class="fn">signal</span>()       <span class="cm">// let next in line</span>
+    <span class="cm">// READ</span>
+    read_count_mutex.<span class="fn">wait</span>()
+    read_count--
+    <span class="kw">if</span> read_count == <span class="num">0</span>:
+        resource_mutex.<span class="fn">signal</span>()
+    read_count_mutex.<span class="fn">signal</span>()
+
+<span class="fn">writer</span>():
+    service_queue.<span class="fn">wait</span>()        <span class="cm">// wait in line</span>
+    resource_mutex.<span class="fn">wait</span>()
+    service_queue.<span class="fn">signal</span>()
+    <span class="cm">// WRITE</span>
+    resource_mutex.<span class="fn">signal</span>()</code></pre>
+
+  <h3 id="s7-dp">Dining Philosophers</h3>
+  <p>5 philosophers, 5 forks. Each needs 2 forks (left + right) to eat. Prevent deadlock and starvation.</p>
+
+  <h4>Solution 1: Resource Ordering (Best)</h4>
+  <pre><code><span class="fn">philosopher</span>(i):
+    <span class="kw">while</span> true:
+        <span class="fn">think</span>()
+        first  = <span class="fn">min</span>(i, (i+<span class="num">1</span>) % <span class="num">5</span>)
+        second = <span class="fn">max</span>(i, (i+<span class="num">1</span>) % <span class="num">5</span>)
+        <span class="fn">pick_up</span>(fork[first])     <span class="cm">// always lower-numbered first</span>
+        <span class="fn">pick_up</span>(fork[second])
+        <span class="fn">eat</span>()
+        <span class="fn">put_down</span>(fork[second])
+        <span class="fn">put_down</span>(fork[first])</code></pre>
+
+  <h4>Other Solutions</h4>
+  <ul>
+    <li><strong>Limit concurrency:</strong> Allow at most 4 philosophers to attempt eating (counting semaphore = 4)</li>
+    <li><strong>Asymmetric:</strong> Even philosophers pick left first, odd pick right first</li>
+    <li><strong>Chandy/Misra:</strong> Dirty/clean fork token algorithm — guarantees no starvation</li>
+  </ul>
+</section>
+
+<!-- ==================== SECTION 8: ADVANCED ==================== -->
+<section id="s8">
+  <h2><span class="num">08</span> Advanced Concurrency</h2>
+  <p class="section-subtitle">Differentiator topics that separate strong candidates</p>
+
+  <h3 id="s8-lockfree">Lock-Free Data Structures</h3>
+
+  <p><strong>Lock-free:</strong> At least one thread guaranteed to progress (system-wide). <strong>Wait-free:</strong> Every thread completes in bounded steps (per-thread). Both use CAS, no locks, no deadlock possible.</p>
+
+  <h4>Lock-Free Stack (Treiber Stack)</h4>
+  <pre><code><span class="fn">push</span>(stack, node):
+    <span class="kw">loop</span>:
+        old_top = stack.top.<span class="fn">load</span>()
+        node.next = old_top
+        <span class="kw">if</span> <span class="fn">CAS</span>(stack.top, old_top, node):
+            <span class="kw">return</span>
+
+<span class="fn">pop</span>(stack):
+    <span class="kw">loop</span>:
+        old_top = stack.top.<span class="fn">load</span>()
+        <span class="kw">if</span> old_top == null: <span class="kw">return</span> EMPTY
+        new_top = old_top.next
+        <span class="kw">if</span> <span class="fn">CAS</span>(stack.top, old_top, new_top):
+            <span class="kw">return</span> old_top</code></pre>
+
+  <h3 id="s8-memory">Memory Models & Ordering</h3>
+
+  <h4>C++ Memory Orderings</h4>
+  <table>
+    <tr><th>Ordering</th><th>Guarantee</th><th>Use Case</th></tr>
+    <tr><td><code>seq_cst</code></td><td>Full sequential consistency (default, safest, slowest)</td><td>Default choice</td></tr>
+    <tr><td><code>acquire</code></td><td>No reads/writes after this load reordered before it</td><td>Lock acquisition</td></tr>
+    <tr><td><code>release</code></td><td>No reads/writes before this store reordered after it</td><td>Lock release</td></tr>
+    <tr><td><code>acq_rel</code></td><td>Both acquire and release</td><td>Read-modify-write ops</td></tr>
+    <tr><td><code>relaxed</code></td><td>Just atomicity, no ordering</td><td>Simple counters</td></tr>
+  </table>
+
+  <h4>Java Memory Model — Happens-Before</h4>
+  <ul>
+    <li><strong>Program order:</strong> Each action happens-before the next in same thread</li>
+    <li><strong>Monitor lock:</strong> unlock happens-before subsequent lock on same monitor</li>
+    <li><strong>Volatile:</strong> write happens-before subsequent read of same field</li>
+    <li><strong>Thread.start():</strong> happens-before any action in started thread</li>
+    <li><strong>Thread.join():</strong> all actions in thread happen-before join() returns</li>
+    <li><strong>Transitivity:</strong> A hb B and B hb C → A hb C</li>
+  </ul>
+
+  <h4>False Sharing</h4>
+  <div class="callout callout-warn">
+    <div class="callout-title">10-100x Slowdown — Invisible in Source Code</div>
+    <p>Two threads modify different variables on the <strong>same cache line</strong> (64 bytes). Each write invalidates the other core's cache line → constant bouncing.</p>
+    <p><strong>Fix:</strong> Pad to cache line size. Java: <code>@Contended</code>. C++: <code>alignas(64)</code>.</p>
+  </div>
+
+  <h4>Practical Patterns</h4>
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-title">Thread-Safe Singleton</div>
+      <p><strong>Double-checked locking (Java):</strong> Requires <code>volatile</code>! Without it, JVM may reorder construction — another thread sees non-null but partially constructed object.</p>
+      <p><strong>Better: Holder pattern</strong> — class loading is guaranteed thread-safe by JLS.</p>
+      <p><strong>C++ (Meyer's):</strong> <code>static Singleton instance;</code> — C++11 guarantees thread-safe initialization of static locals.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">Work Stealing</div>
+      <p>Each thread has own deque. Push/pop locally (LIFO = good cache locality). When empty, steal from another thread's tail (FIFO = larger tasks).</p>
+      <p>Used in: Java ForkJoinPool, Go scheduler, Tokio (Rust), Intel TBB.</p>
+    </div>
+  </div>
+
+  <h4>Hazard Pointers & RCU</h4>
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-title">Hazard Pointers</div>
+      <p>Each thread publishes pointers it's reading. Before freeing memory, check all hazard lists. If pointer appears, defer the free.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">RCU (Read-Copy-Update)</div>
+      <p><strong>Readers:</strong> No synchronization at all. <strong>Writers:</strong> Copy data, modify copy, swap pointer, wait for grace period, free old.</p>
+      <p>Used heavily in Linux kernel. O(1) reads. Perfect for read-mostly data (routing tables, config).</p>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-q" onclick="toggleAnswer(this)">Why is volatile NOT enough for thread safety in C++? <span class="qa-difficulty diff-hard">Hard</span></div>
+    <div class="qa-a">
+      In C++, <code>volatile</code> only prevents the <strong>compiler</strong> from optimizing away reads/writes — it says "this value may change unexpectedly" (for memory-mapped I/O, signal handlers). It provides <strong>no atomicity</strong> (volatile int++ is still a non-atomic read-modify-write), <strong>no ordering guarantees</strong> (CPU can still reorder volatile accesses relative to non-volatile ones), and <strong>no memory visibility</strong> across cores. Use <code>std::atomic</code> for thread safety. Contrast with Java where <code>volatile</code> provides both visibility AND ordering (happens-before) — but still no atomicity for compound operations.
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-q" onclick="toggleAnswer(this)">Why does double-checked locking break without memory barriers? <span class="qa-difficulty diff-hard">Hard</span></div>
+    <div class="qa-a">
+      <code>instance = new Singleton()</code> involves three steps: (1) allocate memory, (2) call constructor, (3) assign pointer. The CPU/compiler can reorder steps 2 and 3. If thread A executes step 3 before step 2, thread B sees a non-null instance and returns it — but the object is <strong>not yet constructed</strong>. <code>volatile</code> (Java) or a release fence (C++) prevents this reordering by ensuring the constructor completes before the pointer becomes visible to other threads.
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECTION 9: LINUX INTERNALS ==================== -->
+<section id="s9">
+  <h2><span class="num">09</span> Linux Internals</h2>
+  <p class="section-subtitle">Under-the-hood knowledge that impresses interviewers</p>
+
+  <h3>System Call Mechanism</h3>
+  <div class="card">
+    <p><strong>Legacy (x86 32-bit):</strong> <code>int 0x80</code> software interrupt. Load syscall number into <code>eax</code>, args into <code>ebx, ecx, edx...</code></p>
+    <p><strong>Modern (x86-64):</strong> <code>syscall</code> instruction — faster, avoids full interrupt overhead. Args in <code>rdi, rsi, rdx, r10, r8, r9</code>.</p>
+    <p><strong>Path:</strong> User code → glibc wrapper → <code>syscall</code> → kernel entry → dispatch table → kernel function → <code>sysret</code> → user space.</p>
+    <p><strong>vDSO:</strong> For frequent calls like <code>gettimeofday()</code>, the kernel maps a shared library into every process. Executes entirely in user space — no mode switch.</p>
+  </div>
+
+  <h3>epoll vs select vs poll</h3>
+  <table>
+    <tr><th>Mechanism</th><th>Scalability</th><th>How it works</th></tr>
+    <tr><td><code>select</code></td><td>O(n) per call, FD limit (1024)</td><td>Copy FD set to kernel, kernel scans all</td></tr>
+    <tr><td><code>poll</code></td><td>O(n) per call, no FD limit</td><td>Array of pollfd structs, kernel scans all</td></tr>
+    <tr><td><code>epoll</code></td><td><span class="hl-green">O(1) per event</span></td><td>Kernel maintains interest list, only returns ready FDs</td></tr>
+  </table>
+  <p><strong>epoll</strong> uses <code>epoll_create</code>, <code>epoll_ctl</code> (add/remove FDs), <code>epoll_wait</code> (get events). Foundation of nginx, Node.js, and most high-performance servers on Linux.</p>
+
+  <h3>Namespaces & Cgroups (Foundation of Containers)</h3>
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-title">Namespaces (Isolation)</div>
+      <p>Isolate what a process can <strong>see</strong>: PID, network, mount, user, UTS, IPC. Each container gets its own namespace — it sees its own PID 1, its own network stack.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">Cgroups (Resource Limits)</div>
+      <p>Control what a process can <strong>use</strong>: CPU time, memory, I/O bandwidth, number of processes. Prevent one container from starving others.</p>
+    </div>
+  </div>
+  <p><strong>Container = namespaces + cgroups + layered filesystem.</strong> Much lighter than VMs (no hypervisor, no guest OS kernel).</p>
+
+  <h3>futex (Fast Userspace Mutex)</h3>
+  <p>The <strong>actual</strong> implementation behind pthread_mutex on Linux. In the uncontended case (common!), lock/unlock happens entirely in user space with an atomic operation — <strong>no syscall</strong>. Only when contention occurs does it fall back to a <code>futex()</code> syscall to put the thread to sleep.</p>
+
+  <div class="qa">
+    <div class="qa-q" onclick="toggleAnswer(this)">What happens if you call fork() in a multithreaded program? <span class="qa-difficulty diff-hard">Hard</span></div>
+    <div class="qa-a">
+      <strong>Only the calling thread is duplicated</strong> in the child process. All other threads "vanish." This is extremely dangerous because:<br>
+      (1) If another thread held a mutex at fork time, that mutex is <strong>permanently locked</strong> in the child — no thread exists to unlock it.<br>
+      (2) Any shared state being modified by other threads may be in an inconsistent state.<br>
+      <strong>POSIX solution:</strong> <code>pthread_atfork()</code> lets you register prepare/parent/child handlers to lock/unlock mutexes around fork.<br>
+      <strong>Practical solution:</strong> Don't fork in multithreaded programs. If you must: fork, then immediately <code>exec()</code> (which replaces the address space entirely), or only use async-signal-safe functions in the child.
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECTION 10: LANGUAGE CONCURRENCY ==================== -->
+<section id="s10">
+  <h2><span class="num">10</span> Language-Specific Concurrency</h2>
+  <p class="section-subtitle">How popular languages handle concurrency differently</p>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-title" style="color:var(--orange)">Java</div>
+      <ul>
+        <li><code>synchronized</code> — monitor-based, reentrant</li>
+        <li><code>ReentrantLock</code> — explicit lock with tryLock, fairness option</li>
+        <li><code>volatile</code> — visibility + ordering (no atomicity for compound ops)</li>
+        <li><code>AtomicInteger</code> — CAS-based lock-free</li>
+        <li><code>ConcurrentHashMap</code> — bucket-level locking (not whole-map)</li>
+        <li><code>CompletableFuture</code> — composable async</li>
+        <li><code>Virtual Threads (Loom)</code> — millions of lightweight threads, M:N model</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title" style="color:var(--blue)">C++</div>
+      <ul>
+        <li><code>std::thread</code> — 1:1 with OS threads</li>
+        <li><code>std::mutex</code> / <code>std::shared_mutex</code> — basic and RW lock</li>
+        <li><code>std::condition_variable</code> — with std::unique_lock</li>
+        <li><code>std::atomic&lt;T&gt;</code> — with explicit memory ordering</li>
+        <li><code>std::future/promise</code> — one-shot async result</li>
+        <li><code>std::jthread</code> (C++20) — auto-joining, stoppable</li>
+        <li><code>volatile</code> ≠ thread-safe (just compiler fence)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title" style="color:var(--yellow)">Python</div>
+      <ul>
+        <li><strong>GIL (Global Interpreter Lock)</strong> — only one thread executes Python bytecode at a time</li>
+        <li>Threading works for <strong>I/O-bound</strong> (GIL released during I/O)</li>
+        <li>For CPU-bound: use <code>multiprocessing</code> module (separate processes, separate GILs)</li>
+        <li><code>asyncio</code> — event loop with coroutines for I/O-bound concurrency</li>
+        <li>Python 3.13+: Experimental free-threaded mode (no GIL)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title" style="color:var(--cyan)">Go</div>
+      <ul>
+        <li><strong>Goroutines</strong> — lightweight (~2KB stack), M:N model, preemptive</li>
+        <li><strong>Channels</strong> — typed, first-class communication primitive</li>
+        <li><code>select</code> — multiplex on multiple channels</li>
+        <li><code>sync.Mutex</code> / <code>sync.RWMutex</code></li>
+        <li><code>sync.WaitGroup</code> — barrier-like synchronization</li>
+        <li><code>go run -race</code> — built-in race detector</li>
+        <li>Philosophy: <em>"Don't communicate by sharing memory; share memory by communicating"</em></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-q" onclick="toggleAnswer(this)">Why can't Python threads achieve true parallelism for CPU-bound work? <span class="qa-difficulty diff-easy">Easy</span></div>
+    <div class="qa-a">
+      The <strong>GIL (Global Interpreter Lock)</strong> ensures only one thread executes Python bytecode at a time. This was introduced because CPython's memory management (reference counting) is not thread-safe. Even on a 32-core machine, CPU-bound Python threads run sequentially.<br><br>
+      <strong>Workarounds:</strong><br>
+      1. <code>multiprocessing</code> — separate processes, each with its own GIL and address space<br>
+      2. C extensions (NumPy, Pandas) — release GIL during computation<br>
+      3. <code>concurrent.futures.ProcessPoolExecutor</code> — high-level process pool<br>
+      4. Python 3.13+ experimental free-threaded mode removes the GIL entirely
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECTION 11: INTERVIEW BANK ==================== -->
+<section id="s11">
+  <h2><span class="num">11</span> Interview Question Bank</h2>
+  <p class="section-subtitle">30+ questions with detailed solutions &middot; Click to reveal answers</p>
+  <p><button class="btn" onclick="toggleAllAnswers()">Show/Hide All Answers</button></p>
+
+  <h3>System Design with OS Concepts</h3>
+
+  <div class="qa">
+    <div class="qa-q" onclick="toggleAnswer(this)">Design a Thread Pool from scratch. <span class="qa-difficulty diff-hard">Hard</span></div>
+    <div class="qa-a">
+<pre><code><span class="kw">class</span> <span class="fn">ThreadPool</span> {
+    workers: Thread[]
+    taskQueue: BlockingQueue&lt;Runnable&gt;
+    shutdown: AtomicBoolean = false
+
+    <span class="fn">constructor</span>(numThreads, queueCapacity):
+        taskQueue = <span class="kw">new</span> BlockingQueue(queueCapacity)
+        <span class="kw">for</span> i <span class="kw">in</span> 0..numThreads:
+            workers[i] = <span class="kw">new</span> Thread(workerLoop)
+            workers[i].start()
+
+    <span class="fn">submit</span>(task):
+        <span class="kw">if</span> shutdown: <span class="kw">throw</span> RejectedExecutionException
+        taskQueue.enqueue(task)   <span class="cm">// blocks if full (backpressure)</span>
+
+    <span class="fn">workerLoop</span>():
+        <span class="kw">while</span> !shutdown:
+            task = taskQueue.dequeue()  <span class="cm">// blocks if empty</span>
+            <span class="kw">try</span>:
+                task.run()
+            <span class="kw">catch</span> Exception e:
+                log(e)  <span class="cm">// don't let worker die</span>
+
+    <span class="fn">shutdown</span>():
+        shutdown = true
+        <span class="cm">// interrupt all workers so they unblock from dequeue</span>
+        <span class="kw">for</span> w <span class="kw">in</span> workers: w.interrupt()
+        <span class="kw">for</span> w <span class="kw">in</span> workers: w.join()
+}</code></pre>
+      <strong>Key design decisions:</strong> (1) Bounded queue provides backpressure. (2) Workers catch all exceptions to prevent thread death. (3) Shutdown is graceful — finish current tasks. (4) Rejection policy when queue is full (throw, caller-runs, discard). <strong>Follow-ups:</strong> How would you add dynamic resizing? Priority tasks? Work stealing?
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-q" onclick="toggleAnswer(this)">Design a Concurrent HashMap. <span class="qa-difficulty diff-hard">Hard</span></div>
+    <div class="qa-a">
+      <strong>Approach 1 — Striped locking (like Java ConcurrentHashMap pre-Java 8):</strong><br>
+      Divide the hash table into N segments, each with its own lock. A key maps to a segment via <code>hash(key) % N</code>. Operations on different segments are fully concurrent. Reads within a segment can be lock-free using volatile reads.<br><br>
+      <strong>Approach 2 — Bucket-level locking (Java 8+ ConcurrentHashMap):</strong><br>
+      Lock individual buckets (the head node of each chain). Uses CAS for the common case (inserting into empty bucket). Falls back to synchronized on the bucket head for chains/trees. Reads are lock-free.<br><br>
+      <strong>Approach 3 — Lock-free (most advanced):</strong><br>
+      Use CAS for insertions. Mark nodes for logical deletion before physical removal. Split-ordered lists for lock-free resizing (each bucket is a segment of a global lock-free linked list).<br><br>
+      <strong>Resizing:</strong> The hardest part. Java's approach: multiple threads cooperate to transfer buckets during resize. Each thread claims a range of buckets to transfer. Forwarding nodes redirect lookups to the new table during resize.
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-q" onclick="toggleAnswer(this)">Design a Rate Limiter using semaphores. <span class="qa-difficulty diff-medium">Medium</span></div>
+    <div class="qa-a">
+      <strong>Token Bucket with Semaphore:</strong>
+<pre><code><span class="kw">class</span> <span class="fn">RateLimiter</span> {
+    tokens: Semaphore(maxTokens)
+
+    <span class="cm">// Background refill thread</span>
+    <span class="fn">refillLoop</span>():
+        <span class="kw">while</span> true:
+            sleep(refillInterval)
+            <span class="kw">for</span> i <span class="kw">in</span> 0..refillCount:
+                <span class="kw">if</span> tokens.count < maxTokens:
+                    tokens.signal()  <span class="cm">// add token</span>
+
+    <span class="fn">acquire</span>():
+        tokens.wait()  <span class="cm">// blocks until token available</span>
+
+    <span class="fn">tryAcquire</span>(timeout) → bool:
+        <span class="kw">return</span> tokens.timedWait(timeout)
+}</code></pre>
+      <strong>Sliding window alternative:</strong> Track timestamps of recent requests. Count requests in the last N seconds. If count &ge; limit, reject. Use a circular buffer for O(1) operations. <strong>Follow-up:</strong> How would you make this distributed? (Use Redis with atomic INCR + EXPIRE, or a distributed token bucket with gossip protocol.)
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-q" onclick="toggleAnswer(this)">Design a Task Scheduler (like cron). <span class="qa-difficulty diff-hard">Hard</span></div>
+    <div class="qa-a">
+      <strong>Components:</strong> (1) Priority queue (min-heap) ordered by next execution time. (2) Thread pool for executing tasks. (3) Single scheduler thread that sleeps until the next task is due.<br><br>
+<pre><code><span class="kw">class</span> <span class="fn">TaskScheduler</span> {
+    pq: MinHeap&lt;(time, task)&gt;
+    pool: ThreadPool
+    mutex: Mutex
+    cv: ConditionVariable
+
+    <span class="fn">schedule</span>(task, delay):
+        mutex.lock()
+        pq.insert((now() + delay, task))
+        cv.signal()  <span class="cm">// wake scheduler if this is earliest</span>
+        mutex.unlock()
+
+    <span class="fn">schedulerThread</span>():
+        <span class="kw">while</span> true:
+            mutex.lock()
+            <span class="kw">while</span> pq.isEmpty():
+                cv.wait(mutex)
+            nextTime = pq.peek().time
+            <span class="kw">if</span> now() >= nextTime:
+                task = pq.pop().task
+                mutex.unlock()
+                pool.submit(task)
+                <span class="kw">if</span> task.isRecurring:
+                    schedule(task, task.interval)
+            <span class="kw">else</span>:
+                cv.timedWait(mutex, nextTime - now())
+                mutex.unlock()
+}</code></pre>
+      <strong>Key:</strong> Use <code>timedWait</code> so the scheduler sleeps exactly until the next task. New tasks with earlier deadlines wake the scheduler via <code>signal()</code>.
+    </div>
+  </div>
+
+  <h3>Coding Problems</h3>
+
+  <div class="qa">
+    <div class="qa-q" onclick="toggleAnswer(this)">Print 1-100 using 3 threads: T1 prints 1,4,7... T2 prints 2,5,8... T3 prints 3,6,9... <span class="qa-difficulty diff-medium">Medium</span></div>
+    <div class="qa-a">
+<pre><code><span class="kw">class</span> <span class="fn">PrintSequence</span> {
+    mutex = Mutex()
+    cv = ConditionVariable()
+    current = <span class="num">1</span>
+
+    <span class="fn">printNumbers</span>(threadId, totalThreads):
+        <span class="cm">// threadId: 0, 1, or 2</span>
+        <span class="kw">while</span> true:
+            mutex.lock()
+            <span class="kw">while</span> current &lt;= <span class="num">100</span> && (current - <span class="num">1</span>) % totalThreads != threadId:
+                cv.wait(mutex)
+            <span class="kw">if</span> current > <span class="num">100</span>:
+                cv.broadcast()  <span class="cm">// wake others to exit</span>
+                mutex.unlock()
+                <span class="kw">return</span>
+            print(current)
+            current++
+            cv.broadcast()  <span class="cm">// wake all — only the right one proceeds</span>
+            mutex.unlock()
+}
+
+<span class="cm">// Launch:</span>
+<span class="kw">for</span> i <span class="kw">in</span> <span class="num">0</span>..<span class="num">3</span>:
+    Thread(() => printNumbers(i, <span class="num">3</span>)).start()</code></pre>
+      <strong>Key:</strong> Use <code>broadcast()</code> not <code>signal()</code> because any of the 3 threads might need to wake next.
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-q" onclick="toggleAnswer(this)">FizzBuzz with 4 threads: one prints numbers, one prints "Fizz", one prints "Buzz", one prints "FizzBuzz". <span class="qa-difficulty diff-medium">Medium</span></div>
+    <div class="qa-a">
+<pre><code><span class="kw">class</span> <span class="fn">FizzBuzz</span> {
+    n: int
+    current = <span class="num">1</span>
+    mutex = Mutex()
+    cv = ConditionVariable()
+
+    <span class="fn">fizz</span>():    <span class="cm">// prints "fizz" for multiples of 3 (not 15)</span>
+        <span class="kw">while</span> true:
+            mutex.lock()
+            <span class="kw">while</span> current &lt;= n && !(current % <span class="num">3</span> == <span class="num">0</span> && current % <span class="num">5</span> != <span class="num">0</span>):
+                cv.wait(mutex)
+            <span class="kw">if</span> current > n: { cv.broadcast(); mutex.unlock(); <span class="kw">return</span> }
+            print(<span class="str">"fizz"</span>)
+            current++
+            cv.broadcast()
+            mutex.unlock()
+
+    <span class="fn">buzz</span>():    <span class="cm">// prints "buzz" for multiples of 5 (not 15)</span>
+        <span class="cm">// same pattern, condition: current % 5 == 0 && current % 3 != 0</span>
+
+    <span class="fn">fizzbuzz</span>(): <span class="cm">// prints "fizzbuzz" for multiples of 15</span>
+        <span class="cm">// same pattern, condition: current % 15 == 0</span>
+
+    <span class="fn">number</span>():   <span class="cm">// prints the number otherwise</span>
+        <span class="cm">// same pattern, condition: current % 3 != 0 && current % 5 != 0</span>
+}</code></pre>
+      <strong>Pattern:</strong> Each thread waits until its condition is true, prints, increments, broadcasts.
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-q" onclick="toggleAnswer(this)">Implement H2O: hydrogen() and oxygen() threads must form water molecules (2H + 1O). <span class="qa-difficulty diff-hard">Hard</span></div>
+    <div class="qa-a">
+<pre><code><span class="kw">class</span> <span class="fn">H2O</span> {
+    h_sem = Semaphore(<span class="num">0</span>)
+    o_sem = Semaphore(<span class="num">0</span>)
+    barrier = Barrier(<span class="num">3</span>)     <span class="cm">// 3 threads form one molecule</span>
+    mutex = Mutex()
+    h_count = <span class="num">0</span>
+
+    <span class="fn">hydrogen</span>():
+        mutex.lock()
+        h_count++
+        <span class="kw">if</span> h_count == <span class="num">2</span>:
+            h_sem.signal(<span class="num">2</span>)   <span class="cm">// release 2 hydrogens</span>
+            o_sem.signal(<span class="num">1</span>)   <span class="cm">// release 1 oxygen</span>
+            h_count = <span class="num">0</span>
+        mutex.unlock()
+
+        h_sem.wait()           <span class="cm">// wait to be part of a molecule</span>
+        bond(<span class="str">"H"</span>)
+        barrier.wait()         <span class="cm">// wait for molecule to complete</span>
+
+    <span class="fn">oxygen</span>():
+        o_sem.wait()           <span class="cm">// wait to be part of a molecule</span>
+        bond(<span class="str">"O"</span>)
+        barrier.wait()         <span class="cm">// wait for molecule to complete</span>
+}</code></pre>
+      <strong>Alternative approach:</strong> Use a CyclicBarrier of size 3. Two hydrogen semaphores and one oxygen semaphore gate entry. When 2H + 1O are available, all three proceed together through the barrier.
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-q" onclick="toggleAnswer(this)">Implement a Barrier for N threads from scratch. <span class="qa-difficulty diff-medium">Medium</span></div>
+    <div class="qa-a">
+<pre><code><span class="kw">class</span> <span class="fn">Barrier</span> {
+    n: int                  <span class="cm">// total threads</span>
+    count = <span class="num">0</span>              <span class="cm">// arrived threads</span>
+    generation = <span class="num">0</span>         <span class="cm">// for reuse</span>
+    mutex = Mutex()
+    cv = ConditionVariable()
+
+    <span class="fn">wait</span>():
+        mutex.lock()
+        myGen = generation
+        count++
+        <span class="kw">if</span> count == n:
+            count = <span class="num">0</span>
+            generation++    <span class="cm">// new generation for reuse</span>
+            cv.broadcast()  <span class="cm">// all arrived, release everyone</span>
+        <span class="kw">else</span>:
+            <span class="kw">while</span> generation == myGen:
+                cv.wait(mutex)  <span class="cm">// wait until generation changes</span>
+        mutex.unlock()
+}</code></pre>
+      <strong>Key insight:</strong> The <code>generation</code> counter enables barrier reuse. Without it, threads from the next round could slip through before all threads from the current round have woken up. Checking <code>generation == myGen</code> ensures threads wait for <em>their</em> barrier instance.
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-q" onclick="toggleAnswer(this)">Implement a Read-Write Lock from scratch. <span class="qa-difficulty diff-hard">Hard</span></div>
+    <div class="qa-a">
+<pre><code><span class="kw">class</span> <span class="fn">ReadWriteLock</span> {
+    readers = <span class="num">0</span>
+    writer = false
+    waitingWriters = <span class="num">0</span>
+    mutex = Mutex()
+    readCv = ConditionVariable()
+    writeCv = ConditionVariable()
+
+    <span class="fn">readLock</span>():
+        mutex.lock()
+        <span class="kw">while</span> writer || waitingWriters > <span class="num">0</span>:  <span class="cm">// writers-preference</span>
+            readCv.wait(mutex)
+        readers++
+        mutex.unlock()
+
+    <span class="fn">readUnlock</span>():
+        mutex.lock()
+        readers--
+        <span class="kw">if</span> readers == <span class="num">0</span>:
+            writeCv.signal()  <span class="cm">// last reader wakes a writer</span>
+        mutex.unlock()
+
+    <span class="fn">writeLock</span>():
+        mutex.lock()
+        waitingWriters++
+        <span class="kw">while</span> readers > <span class="num">0</span> || writer:
+            writeCv.wait(mutex)
+        waitingWriters--
+        writer = true
+        mutex.unlock()
+
+    <span class="fn">writeUnlock</span>():
+        mutex.lock()
+        writer = false
+        <span class="kw">if</span> waitingWriters > <span class="num">0</span>:
+            writeCv.signal()     <span class="cm">// prefer waiting writers</span>
+        <span class="kw">else</span>:
+            readCv.broadcast()   <span class="cm">// no waiting writers, wake all readers</span>
+        mutex.unlock()
+}</code></pre>
+      This implements <strong>writers-preference</strong> (readers block if any writer is waiting). For a fair lock, use a FIFO queue instead.
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-q" onclick="toggleAnswer(this)">What is the difference between user-space and kernel-space? What happens during a system call? <span class="qa-difficulty diff-easy">Easy</span></div>
+    <div class="qa-a">
+      <strong>User space</strong> (Ring 3): Where application code runs. Cannot access hardware directly, cannot access other processes' memory, limited instruction set.<br>
+      <strong>Kernel space</strong> (Ring 0): Where the OS kernel runs. Full hardware access, can access any memory, all instructions available.<br><br>
+      <strong>During a system call:</strong> (1) Application invokes a wrapper function (e.g., <code>write()</code>). (2) The wrapper loads the syscall number into a register and executes <code>syscall</code> instruction. (3) CPU switches from Ring 3 to Ring 0, saves user-space state. (4) Kernel looks up the handler in the syscall table. (5) Handler executes with kernel privileges. (6) Result placed in register, <code>sysret</code> switches back to Ring 3. (7) Wrapper returns the result to the application.<br><br>
+      <strong>Cost:</strong> ~100-1000ns for the mode switch. That's why <code>vDSO</code> exists for frequent calls like <code>gettimeofday()</code>.
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-q" onclick="toggleAnswer(this)">Explain how copy-on-write works and where it's used beyond fork(). <span class="qa-difficulty diff-easy">Easy</span></div>
+    <div class="qa-a">
+      <strong>Mechanism:</strong> After fork(), parent and child share the same physical pages marked as read-only. When either writes to a page: (1) CPU triggers a protection fault. (2) OS copies the page to a new frame. (3) Updates the writer's page table to point to the new frame. (4) Marks both pages as read-write. Only the modified page is copied — unmodified pages remain shared.<br><br>
+      <strong>Beyond fork():</strong><br>
+      - <strong>Filesystem snapshots</strong> (ZFS, Btrfs): Snapshot shares all blocks with the original. Only modified blocks are copied.<br>
+      - <strong>Redis background saves</strong>: <code>BGSAVE</code> forks a child that writes the snapshot to disk while the parent continues serving. COW ensures the snapshot is consistent.<br>
+      - <strong>Docker image layers</strong>: Container writes go to a COW layer on top of the read-only image layers.<br>
+      - <strong>Virtual machine memory</strong>: KSM (Kernel Same-page Merging) deduplicates identical pages across VMs using COW.
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="qa-q" onclick="toggleAnswer(this)">A server is running slowly with very high disk I/O. CPU utilization is low. What's happening? <span class="qa-difficulty diff-medium">Medium</span></div>
+    <div class="qa-a">
+      This is classic <strong>thrashing</strong>. The system has too many processes competing for too few physical memory frames. Each process has insufficient frames → frequent page faults → disk I/O spikes → CPU appears idle (waiting for I/O) → scheduler admits MORE processes → situation worsens.<br><br>
+      <strong>Diagnosis:</strong> Check page fault rate (<code>vmstat</code>, <code>sar</code>), swap usage (<code>free -h</code>, <code>swapon -s</code>), and per-process memory (<code>top</code>, <code>ps aux --sort=-%mem</code>).<br><br>
+      <strong>Solutions:</strong><br>
+      1. Kill memory-hungry processes<br>
+      2. Add more RAM<br>
+      3. Reduce multiprogramming degree (fewer concurrent processes)<br>
+      4. Tune OOM killer priorities<br>
+      5. Use cgroups to limit per-process memory<br>
+      6. Consider whether the working set size is just too large for available memory
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECTION 12: CHEAT SHEET ==================== -->
+<section id="s12">
+  <h2><span class="num">12</span> Quick Reference Cheat Sheet</h2>
+  <p class="section-subtitle">Everything at a glance for last-minute revision</p>
+
+  <h3>Key Formulas</h3>
+  <table>
+    <tr><th>Formula</th><th>Use</th></tr>
+    <tr><td><code>EAT = h(t+m) + (1-h)(t+2m)</code></td><td>TLB effective access time</td></tr>
+    <tr><td><code>EAT = (1-p)m + p × fault_time</code></td><td>Page fault impact</td></tr>
+    <tr><td><code>Turnaround = Completion - Arrival</code></td><td>Process turnaround time</td></tr>
+    <tr><td><code>Waiting = Turnaround - Burst</code></td><td>Process waiting time</td></tr>
+    <tr><td><code>Overhead = t_cs / (q + t_cs)</code></td><td>Context switch overhead (RR)</td></tr>
+    <tr><td><code>Pool = N × (1 + W/C)</code></td><td>Thread pool size (I/O-bound)</td></tr>
+    <tr><td><code>&Sigma;(Ci/Ti) &le; n(2^(1/n)-1)</code></td><td>Rate Monotonic schedulability</td></tr>
+    <tr><td><code>&Sigma;(Ci/Ti) &le; 1</code></td><td>EDF schedulability</td></tr>
+  </table>
+
+  <h3>Comparison Quick-Reference</h3>
+
+  <h4>Process vs Thread</h4>
+  <table>
+    <tr><th></th><th>Process</th><th>Thread</th></tr>
+    <tr><td>Memory</td><td>Separate</td><td>Shared</td></tr>
+    <tr><td>Creation</td><td>Heavy</td><td>Light</td></tr>
+    <tr><td>Crash impact</td><td>Isolated</td><td>Kills process</td></tr>
+    <tr><td>Communication</td><td>IPC</td><td>Direct memory</td></tr>
+  </table>
+
+  <h4>Mutex vs Semaphore vs Spinlock</h4>
+  <table>
+    <tr><th></th><th>Mutex</th><th>Semaphore</th><th>Spinlock</th></tr>
+    <tr><td>Ownership</td><td>Yes</td><td>No</td><td>No</td></tr>
+    <tr><td>Sleeping</td><td>Yes</td><td>Yes</td><td>No (busy-wait)</td></tr>
+    <tr><td>Count</td><td>Binary</td><td>N</td><td>Binary</td></tr>
+    <tr><td>Best for</td><td>Critical sections</td><td>Signaling</td><td>Very short locks</td></tr>
+  </table>
+
+  <h4>Scheduling Algorithms</h4>
+  <table>
+    <tr><th>Algorithm</th><th>Preemptive</th><th>Starvation</th><th>Special</th></tr>
+    <tr><td>FCFS</td><td>No</td><td>No</td><td>Convoy effect</td></tr>
+    <tr><td>SJF</td><td>No</td><td>Yes</td><td>Optimal non-preemptive</td></tr>
+    <tr><td>SRTF</td><td>Yes</td><td>Yes</td><td>Optimal overall</td></tr>
+    <tr><td>RR</td><td>Yes</td><td>No</td><td>Quantum-dependent</td></tr>
+    <tr><td>Priority</td><td>Both</td><td>Yes</td><td>Aging fixes it</td></tr>
+    <tr><td>MLFQ</td><td>Yes</td><td>No (with boost)</td><td>Most practical</td></tr>
+  </table>
+
+  <h4>Page Replacement</h4>
+  <table>
+    <tr><th>Algorithm</th><th>Belady's Anomaly</th><th>Implementation</th></tr>
+    <tr><td>FIFO</td><td>Yes</td><td>Simple queue</td></tr>
+    <tr><td>LRU</td><td>No</td><td>Expensive (timestamp/stack)</td></tr>
+    <tr><td>Optimal</td><td>No</td><td>Impossible (needs future)</td></tr>
+    <tr><td>Clock</td><td>No</td><td>Practical LRU approx.</td></tr>
+  </table>
+
+  <h3>Deadlock Prevention Cheat</h3>
+  <div class="callout callout-tip">
+    <div class="callout-title">The 4 Coffman Conditions — Break ANY One</div>
+    <ol>
+      <li><strong>Mutual Exclusion</strong> → Use lock-free structures</li>
+      <li><strong>Hold & Wait</strong> → Acquire all at once</li>
+      <li><strong>No Preemption</strong> → Release and retry</li>
+      <li><strong>Circular Wait</strong> → <span class="hl-green">Lock ordering (most practical!)</span></li>
+    </ol>
+  </div>
+
+  <h3>Interview "Must-Know" One-Liners</h3>
+  <ul>
+    <li><strong>Condition variables:</strong> Always use <code>while</code>, never <code>if</code> — spurious wakeups!</li>
+    <li><strong>C++ volatile ≠ thread-safe.</strong> Use <code>std::atomic</code>.</li>
+    <li><strong>Java volatile</strong> = visibility + ordering, but NOT atomicity for compound ops.</li>
+    <li><strong>Double-checked locking</strong> needs volatile/memory barrier or it's broken.</li>
+    <li><strong>Python GIL:</strong> Threads are useless for CPU-bound work. Use multiprocessing.</li>
+    <li><strong>fork() in multithreaded program:</strong> Only calling thread survives. Mutexes can be permanently locked.</li>
+    <li><strong>False sharing:</strong> Different variables on same cache line → 10-100x slowdown.</li>
+    <li><strong>Priority inversion fix:</strong> Priority inheritance (boost holder to waiter's priority).</li>
+    <li><strong>epoll &gt; select/poll</strong> for 10k+ connections (O(1) vs O(n) per event).</li>
+    <li><strong>Containers = namespaces + cgroups.</strong> Not VMs (no hypervisor).</li>
+  </ul>
+</section>
+
+<footer>
+  <p>OS & Multithreading Interview Masterclass &middot; SDE-2 Prep &middot; Generated March 2026</p>
+  <p>Click questions to reveal answers &middot; Use sidebar for navigation</p>
+</footer>
+
+<script>
+// Toggle answer
+function toggleAnswer(el) {
+  const answer = el.nextElementSibling;
+  answer.classList.toggle('show');
+}
+
+// Toggle all answers
+let allShown = false;
+function toggleAllAnswers() {
+  allShown = !allShown;
+  document.querySelectorAll('.qa-a').forEach(a => {
+    if (allShown) a.classList.add('show');
+    else a.classList.remove('show');
+  });
+}
+
+// Sidebar toggle
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+// Close sidebar on link click
+document.querySelectorAll('.sidebar a').forEach(a => {
+  a.addEventListener('click', () => {
+    document.getElementById('sidebar').classList.remove('open');
+  });
+});
+
+// Active nav tab on scroll
+const sections = document.querySelectorAll('section');
+const navTabs = document.querySelectorAll('.nav-tab');
+
+function updateNav() {
+  let current = '';
+  sections.forEach(s => {
+    if (window.scrollY >= s.offsetTop - 100) {
+      current = s.id;
+    }
+  });
+  navTabs.forEach(tab => {
+    tab.classList.remove('active');
+    if (tab.getAttribute('href') === '#' + current) {
+      tab.classList.add('active');
+      tab.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
+  });
+
+  // Progress
+  const scrolled = window.scrollY / (document.body.scrollHeight - window.innerHeight);
+  document.getElementById('navProgress').textContent = Math.round(scrolled * 100) + '%';
+}
+
+window.addEventListener('scroll', updateNav);
+updateNav();
+
+// Accordion
+document.querySelectorAll('.accordion-header').forEach(h => {
+  h.addEventListener('click', () => {
+    h.classList.toggle('open');
+    h.nextElementSibling.classList.toggle('open');
+  });
+});
+
+// Keyboard navigation
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.getElementById('sidebar').classList.remove('open');
+  }
+});
+</script>
+</body>
+</html>
